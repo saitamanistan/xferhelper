@@ -1,0 +1,11 @@
+.tools/
+*.EXE
+*.exe
+*.SYS
+*.sys
+*.o
+*.obj
+*.err
+*.map
+*.elf
+dist/

@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Open Watcom V2
+        uses: actions/cache@v4
+        with:
+          path: .tools/watcom
+          key: watcom-${{ runner.os }}-v2
+
+      - name: Setup Open Watcom V2
+        run: make setup
+
+      - name: Build and test
+        run: make test
+
+      - name: Package release archives
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p dist/xferhelper-${TAG}
+          cp XFERHELP.SYS XFERHELP.EXE README.md SPEC.md BUILD.md TEST.md dist/xferhelper-${TAG}/
+          (cd dist && zip -r xferhelper-${TAG}.zip xferhelper-${TAG})
+          tar -C dist -czf dist/xferhelper-${TAG}.tar.gz xferhelper-${TAG}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          files: |
+            dist/xferhelper-*.zip
+            dist/xferhelper-*.tar.gz
+          generate_release_notes: true
